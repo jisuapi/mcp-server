@@ -1,0 +1,58 @@
+name: publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "If true, run npm publish --dry-run (no real publish)"
+        required: false
+        default: "false"
+
+jobs:
+  npm-publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: "https://registry.npmjs.org/"
+
+      - name: Install
+        run: npm ci
+
+      - name: Verify no embedded secrets
+        run: npm run lint:secrets
+
+      - name: Build
+        run: npm run build
+
+      - name: Sanity check (tools/list)
+        env:
+          JISUAPI_KEY: ci_smoke_key
+        run: |
+          OUT=$(echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | node dist/index.js)
+          echo "$OUT" | head -c 500
+          echo "$OUT" | grep -q "jisuapi_search" || (echo "tools/list missing jisuapi_search" && exit 1)
+          echo "$OUT" | grep -q "jisuapi_execute" || (echo "tools/list missing jisuapi_execute" && exit 1)
+          echo "$OUT" | grep -q "jisuapi_get_tool" || (echo "tools/list missing jisuapi_get_tool" && exit 1)
+
+      - name: Publish (dry-run)
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'true' }}
+        run: npm publish --dry-run --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Publish
+        if: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run != 'true') }}
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

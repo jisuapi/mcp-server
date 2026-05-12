@@ -1,0 +1,50 @@
+{
+  "name": "@jisuapi/mcp",
+  "version": "0.1.0",
+  "description": "Official MCP server for jisuapi.com Agent Gateway - exposes /agent/search and /agent/execute as MCP tools",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "jisuapi-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -w -p tsconfig.json",
+    "start": "node dist/index.js",
+    "lint:secrets": "node -e \"const fs=require('fs');const r=require('child_process').execSync('git ls-files',{cwd:__dirname}).toString().split(/\\r?\\n/).filter(Boolean);let bad=0;for(const f of r){if(!fs.existsSync(f))continue;const s=fs.readFileSync(f,'utf8');if(/JISUAPI_KEY\\s*=\\s*['\\\"]\\w/i.test(s)){console.error('SECRET in',f);bad++;}}process.exit(bad?1:0);\"",
+    "prepublishOnly": "npm run lint:secrets && npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "jisuapi",
+    "agent",
+    "ai-tools",
+    "api-gateway"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jisuapi/mcp-server.git"
+  },
+  "homepage": "https://www.jisuapi.com"
+}
